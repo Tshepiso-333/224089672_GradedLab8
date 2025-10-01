@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getFirestore, collection, getDocs, doc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { getDatabase, ref, get, set, push, remove } from 'firebase/database';
 
 // Replace with your Firebase config
 const firebaseConfig = {
@@ -12,28 +12,44 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
+const db = getDatabase(app);
 
 export const getProjects = async () => {
-  const projectsCol = collection(db, 'projects');
-  const projectSnapshot = await getDocs(projectsCol);
-  const projectList = projectSnapshot.docs.map(doc => ({
-    id: doc.id,
-    ...doc.data()
-  }));
-  return projectList;
+  const projectsRef = ref(db, 'projects');
+  const snapshot = await get(projectsRef);
+  
+  if (snapshot.exists()) {
+    const data = snapshot.val();
+    const projectList = Object.keys(data).map(key => ({
+      id: key,
+      name: data[key].name,
+      tasks: data[key].tasks ? Object.values(data[key].tasks) : []
+    }));
+    return projectList;
+  }
+  return [];
 };
 
 export const addTask = async (projectId, taskName) => {
-  const projectRef = doc(db, 'projects', projectId);
-  await updateDoc(projectRef, {
-    tasks: arrayUnion(taskName)
-  });
+  const tasksRef = ref(db, `projects/${projectId}/tasks`);
+  const snapshot = await get(tasksRef);
+  
+  let tasks = [];
+  if (snapshot.exists()) {
+    tasks = Object.values(snapshot.val());
+  }
+  
+  tasks.push(taskName);
+  await set(tasksRef, tasks);
 };
 
-export const deleteTask = async (projectId, taskName) => {
-  const projectRef = doc(db, 'projects', projectId);
-  await updateDoc(projectRef, {
-    tasks: arrayRemove(taskName)
-  });
+export const deleteTask = async (projectId, taskIndex) => {
+  const tasksRef = ref(db, `projects/${projectId}/tasks`);
+  const snapshot = await get(tasksRef);
+  
+  if (snapshot.exists()) {
+    let tasks = Object.values(snapshot.val());
+    tasks.splice(taskIndex, 1);
+    await set(tasksRef, tasks);
+  }
 };
