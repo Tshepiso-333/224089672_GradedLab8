@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { getDatabase, ref, get, set, push, remove } from 'firebase/database';
 
-// Replace with your Firebase config
+
 const firebaseConfig = {
   apiKey: "AIzaSyAcoliTJGMTc-c_yS_QiTD3LCPcZSp3gcg",
   authDomain: "projectapp-570f7.firebaseapp.com",
